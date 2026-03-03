@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>صانع الباركود | Ali Fadhil</title>
+    
+    <meta name="theme-color" content="#4F46E5">
+    
+    <!-- خط Cairo لدعم اللغة العربية باحترافية -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- مكتبة QRious لتوليد الباركود -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #4F46E5;       /* لون أساسي (نيلي) */
+            --primary-hover: #4338CA;
+            --secondary: #06B6D4;     /* لون ثانوي (سماوي) */
+            --accent: #EF4444;        /* لون التنبيهات (أحمر) */
+            --success: #10B981;       /* لون النجاح (أخضر) */
+            --bg: #F3F4F6;            /* لون الخلفية */
+            --card-bg: #FFFFFF;       /* لون البطاقة */
+            --text-main: #1F2937;     /* نص داكن */
+            --text-muted: #6B7280;    /* نص فاتح */
+            --border: #E5E7EB;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* التصميم العلوي (Header) */
+        header {
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            text-align: center;
+            padding: 3rem 1rem 5rem 1rem;
+            border-bottom-left-radius: 40px;
+            border-bottom-right-radius: 40px;
+            box-shadow: 0 10px 30px -10px rgba(79, 70, 229, 0.5);
+            position: relative;
+        }
+
+        header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml;utf8,<svg width="100" height="100" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="40" stroke="rgba(255,255,255,0.05)" stroke-width="2" fill="none"/></svg>') repeat;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.2rem;
+            letter-spacing: -0.5px;
+        }
+
+        header p {
+            font-size: 1.1rem;
+            font-weight: 400;
+            opacity: 0.9;
+        }
+
+        /* بطاقة المحتوى الرئيسية */
+        .main-card {
+            background: var(--card-bg);
+            width: 92%;
+            max-width: 480px;
+            border-radius: 24px;
+            padding: 2.5rem 2rem;
+            margin-top: -4rem;
+            box-shadow: 0 20px 40px -15px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 1.8rem;
+            z-index: 10;
+            position: relative;
+        }
+
+        /* حقول الإدخال */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .input-group label {
+            font-weight: 700;
+            color: var(--text-main);
+            font-size: 1rem;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            font-size: 1.05rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            outline: none;
+            direction: ltr;
+            text-align: left;
+            background-color: #F9FAFB;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+            background-color: #FFFFFF;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+        }
+
+        input[type="text"]::placeholder {
+            color: #9CA3AF;
+        }
+
+        .error-msg {
+            color: var(--accent);
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* اختيار الألوان */
+        .colors-container {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: space-between;
+        }
+
+        .color-picker {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #F9FAFB;
+            padding: 12px 16px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            transition: border-color 0.3s;
+        }
+
+        .color-picker:hover {
+            border-color: #D1D5DB;
+        }
+
+        .color-picker label {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            padding: 0;
+            background: none;
+        }
+
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        input[type="color"]::-webkit-color-swatch {
+            border: 2px solid #E5E7EB;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        /* الأزرار */
+        .btn {
+            padding: 16px;
+            border: none;
+            border-radius: 14px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .btn:active {
+            transform: translateY(2px);
+        }
+
+        .btn-generate {
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.5);
+        }
+
+        .btn-generate:hover {
+            box-shadow: 0 10px 25px -6px rgba(79, 70, 229, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, var(--success), #059669);
+            box-shadow: 0 8px 20px -6px rgba(16, 185, 129, 0.5);
+            display: none;
+            margin-top: 1.5rem;
+        }
+
+        .btn-download:hover {
+            box-shadow: 0 10px 25px -6px rgba(16, 185, 129, 0.6);
+            transform: translateY(-2px);
+        }
+
+        /* النتيجة والباركود */
+        .qr-result {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 0.5rem;
+            padding-top: 1.5rem;
+            border-top: 2px dashed var(--border);
+            min-height: 150px;
+            justify-content: center;
+        }
+
+        .placeholder-text {
+            color: var(--text-muted);
+            font-size: 1rem;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        #qr-canvas {
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            display: none;
+            max-width: 100%;
+            height: auto;
+            border: 4px solid white;
+        }
+
+        /* حركات الانيميشن */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* حقوق المطور */
+        footer {
+            margin-top: auto;
+            padding: 2rem 1rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        footer span {
+            color: var(--primary);
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 1.1rem;
+        }
+
+        /* التوافق مع الشاشات الصغيرة */
+        @media (max-width: 400px) {
+            .colors-container {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            header h1 { font-size: 2rem; }
+            .main-card { padding: 2rem 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>صانع الباركود</h1>
+        <p>قم بإنشاء باركود احترافي عالي الدقة</p>
+    </header>
+
+    <main class="main-card">
+        <!-- قسم إدخال النص -->
+        <div class="input-group">
+            <label for="qr-text">النص أو الرابط:</label>
+            <input type="text" id="qr-text" placeholder="https://example.com" autocomplete="off">
+            <span class="error-msg" id="error-msg">يرجى إدخال نص أو رابط للبدء!</span>
+        </div>
+
+        <!-- قسم اختيار الألوان -->
+        <div class="colors-container">
+            <div class="color-picker">
+                <label for="color-dark">لون الباركود</label>
+                <input type="color" id="color-dark" value="#1F2937">
+            </div>
+            <div class="color-picker">
+                <label for="color-light">لون الخلفية</label>
+                <input type="color" id="color-light" value="#FFFFFF">
+            </div>
+        </div>
+
+        <!-- زر التوليد -->
+        <button id="btn-generate" class="btn btn-generate">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h6v6H3z"/><path d="M15 3h6v6h-6z"/><path d="M3 15h6v6H3z"/><path d="M15 15h6v6h-6z"/></svg>
+            توليد الباركود
+        </button>
+
+        <!-- مساحة عرض الباركود -->
+        <div class="qr-result">
+            <p class="placeholder-text" id="placeholder">سيظهر الباركود الخاص بك هنا</p>
+            
+            <canvas id="qr-canvas"></canvas>
+            
+            <button id="btn-download" class="btn btn-download">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                حفظ الصورة
+            </button>
+        </div>
+    </main>
+
+    <!-- حقوق المطور -->
+    <footer>
+        تم التطوير بكل شغف بواسطة <span>Ali Fadhil</span> &copy; 2026
+    </footer>
+
+    <script>
+        const qrText = document.getElementById('qr-text');
+        const colorDark = document.getElementById('color-dark');
+        const colorLight = document.getElementById('color-light');
+        const btnGenerate = document.getElementById('btn-generate');
+        const btnDownload = document.getElementById('btn-download');
+        const qrCanvas = document.getElementById('qr-canvas');
+        const placeholder = document.getElementById('placeholder');
+        const errorMsg = document.getElementById('error-msg');
+
+        let currentQR = null;
+
+        btnGenerate.addEventListener('click', () => {
+            let textValue = qrText.value.trim();
+
+            if (!textValue) {
+                errorMsg.style.display = 'block';
+                qrText.style.borderColor = 'var(--accent)';
+                qrText.style.boxShadow = '0 0 0 4px rgba(239, 68, 68, 0.1)';
+                qrCanvas.style.display = 'none';
+                btnDownload.style.display = 'none';
+                placeholder.style.display = 'block';
+                qrCanvas.classList.remove('fade-in');
+                return;
+            }
+
+            // معالجة الروابط الذكية
+            if (!textValue.startsWith('http://') && !textValue.startsWith('https://') && textValue.includes('.') && !textValue.includes(' ')) {
+                textValue = 'https://' + textValue;
+            }
+
+            // إعادة تعيين الأخطاء
+            errorMsg.style.display = 'none';
+            qrText.style.borderColor = 'var(--primary)';
+            qrText.style.boxShadow = 'none';
+
+            // توليد الباركود
+            try {
+                // إزالة الانيميشن القديم لإعادة تشغيله
+                qrCanvas.classList.remove('fade-in');
+                
+                // استخدام setTimeout بسيط للسماح للمتصفح بإعادة رسم الـ DOM وتطبيق الانيميشن
+                setTimeout(() => {
+                    currentQR = new QRious({
+                        element: qrCanvas,
+                        value: textValue,
+                        size: 300, // حجم أكبر لدقة أفضل
+                        background: colorLight.value,
+                        foreground: colorDark.value,
+                        level: 'H',
+                        padding: 25
+                    });
+
+                    placeholder.style.display = 'none';
+                    qrCanvas.style.display = 'block';
+                    qrCanvas.classList.add('fade-in');
+                    
+                    btnDownload.style.display = 'flex';
+                    btnDownload.classList.add('fade-in');
+                }, 50);
+
+            } catch (err) {
+                alert("حدث خطأ أثناء التوليد، يرجى المحاولة مرة أخرى.");
+            }
+        });
+
+        // تنزيل الباركود باسمك
+        btnDownload.addEventListener('click', () => {
+            if(!currentQR) return;
+            const imageUrl = qrCanvas.toDataURL("image/png");
+            const downloadLink = document.createElement("a");
+            downloadLink.href = imageUrl;
+            downloadLink.download = "Ali_Fadhil_QRCode.png"; // تم تغيير اسم الملف المحمل
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+        });
+
+        // إخفاء التنبيهات عند الكتابة
+        qrText.addEventListener('input', () => {
+            if (qrText.value.trim() !== '') {
+                errorMsg.style.display = 'none';
+                qrText.style.borderColor = 'var(--border)';
+                qrText.style.boxShadow = 'none';
+            }
+        });
+
+        // التوليد عند الضغط على Enter
+        qrText.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                btnGenerate.click();
+            }
+        });
+    </script>
+</body>
+</html>
+
